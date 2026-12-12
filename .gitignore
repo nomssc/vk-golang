@@ -5,10 +5,8 @@
 #  /___/        /___/
 #
 
-# SYSTEM GENERATED FILES
+# -> MISC
 
 *.DS_Store
 
-# IDE GENERATED DIRECTORIES
-
-.zed/
+.zed
