@@ -119,42 +119,32 @@ type ErrorCase struct {
 	JSONData string
 }
 
-// Аккуратно в этом тесте
-// Писать надо именно в то что пришло
 func TestErrors(t *testing.T) {
 	cases := []ErrorCase{
-		// "Active":"DA" - string вместо bool
 		{
 			&Simple{},
 			`{"ID":42,"Username":"rvasily","Active":"DA"}`,
 		},
-		// "ID":"42" - string вместо int
 		{
 			&Simple{},
 			`{"ID":"42","Username":"rvasily","Active":true}`,
 		},
-		// "Username":100500 - int вместо string
 		{
 			&Simple{},
 			`{"ID":42,"Username":100500,"Active":true}`,
 		},
-		// "ManySimple":{} - ждём слайс, получаем структуру
 		{
 			&Complex{},
 			`{"SubSimple":{"ID":42,"Username":"rvasily","Active":true},"ManySimple":{}}`,
 		},
-		// "SubSimple":true - ждём структуру, получаем bool
 		{
 			&Complex{},
 			`{"SubSimple":true,"ManySimple":[{"ID":42,"Username":"rvasily","Active":true}]}`,
 		},
-		// Ожидаем структуру - пришел массив
 		{
 			&Simple{},
 			`[{"ID":42,"Username":"rvasily","Active":true}]`,
 		},
-		// Simple{} (без амперсанта, т.е. структура, а не указатель на структуру)
-		// Пришел не ссылочный тип, а значит мы не сможем вернуть результат
 		{
 			Simple{},
 			`{"ID":42,"Username":"rvasily","Active":true}`,

@@ -12,13 +12,11 @@ import (
 	"time"
 )
 
-//nolint:unused,varcheck
 const (
 	orderAsc = iota
 	orderDesc
 )
 
-//nolint:unused,varcheck
 var (
 	errTest = errors.New("testing")
 	client  = &http.Client{Timeout: time.Second}
@@ -51,21 +49,17 @@ const (
 
 type SearchRequest struct {
 	Limit      int
-	Offset     int    // Можно учесть после сортировки
-	Query      string // подстрока в 1 из полей
+	Offset     int
+	Query      string
 	OrderField string
-	//  1 по возрастанию, 0 как встретилось, -1 по убыванию
-	OrderBy int
+	OrderBy    int
 }
 
 type SearchClient struct {
-	// Токен, по которому происходит авторизация на внешней системе, уходит туда через хедер
 	AccessToken string
-	// Урл внешней системы, куда идти
-	URL string
+	URL         string
 }
 
-// FindUsers отправляет запрос во внешнюю систему, которая непосредственно ищет пользователей
 func (srv *SearchClient) FindUsers(req SearchRequest) (*SearchResponse, error) {
 
 	searcherParams := url.Values{}
@@ -80,7 +74,6 @@ func (srv *SearchClient) FindUsers(req SearchRequest) (*SearchResponse, error) {
 		return nil, fmt.Errorf("offset must be > 0")
 	}
 
-	// нужно для получения следующей записи, на основе которой мы скажем - можно показать переключатель следующей страницы или нет
 	req.Limit++
 
 	searcherParams.Add("limit", strconv.Itoa(req.Limit))
@@ -89,7 +82,7 @@ func (srv *SearchClient) FindUsers(req SearchRequest) (*SearchResponse, error) {
 	searcherParams.Add("order_field", req.OrderField)
 	searcherParams.Add("order_by", strconv.Itoa(req.OrderBy))
 
-	searcherReq, _ := http.NewRequest("GET", srv.URL+"?"+searcherParams.Encode(), nil) //nolint:errcheck
+	searcherReq, _ := http.NewRequest("GET", srv.URL+"?"+searcherParams.Encode(), nil)
 	searcherReq.Header.Add("AccessToken", srv.AccessToken)
 
 	resp, err := client.Do(searcherReq)
@@ -100,7 +93,7 @@ func (srv *SearchClient) FindUsers(req SearchRequest) (*SearchResponse, error) {
 		return nil, fmt.Errorf("unknown error %s", err)
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body) //nolint:errcheck
+	body, _ := io.ReadAll(resp.Body)
 
 	switch resp.StatusCode {
 	case http.StatusUnauthorized:
