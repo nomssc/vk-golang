@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
+	"manager/solution"
 	"reflect"
 	"testing"
 
@@ -16,11 +17,10 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 )
 
-// CaseResponse
 type CR map[string]interface{}
 
 type Case struct {
-	Method string // GET по-умолчанию в http.NewRequest если передали пустую строку
+	Method string
 	Path   string
 	Query  string
 	Status int
@@ -98,10 +98,9 @@ func TestApis(t *testing.T) {
 
 	PrepareTestApis(db)
 
-	// возможно вам будет удобно закомментировать это, чтобы смотреть результат после теста
 	defer CleanupTestApis(db)
 
-	handler, err := NewDBExplorer(db) //nolint:typecheck
+	handler, err := solution.NewDBExplorer(db)
 	if err != nil {
 		panic(err)
 	}
@@ -198,12 +197,11 @@ func TestApis(t *testing.T) {
 			},
 		},
 
-		// тут идёт создание и редактирование
 		Case{
 			Path:   "/items/",
 			Method: http.MethodPut,
 			Body: CR{
-				"id":          42, // auto increment primary key игнорируется при вставке
+				"id":          42,
 				"title":       "db_crud",
 				"description": "",
 			},
@@ -213,9 +211,6 @@ func TestApis(t *testing.T) {
 				},
 			},
 		},
-		// это пример хрупкого теста
-		// если много раз вызывать один и тот же тест - записи будут добавляться
-		// поэтому придётся сделать сброс базы каждый раз в PrepareTestData
 		Case{
 			Path: "/items/3",
 			Result: CR{
@@ -254,8 +249,6 @@ func TestApis(t *testing.T) {
 				},
 			},
 		},
-
-		// обновление null-поля в таблице
 		Case{
 			Path:   "/items/3",
 			Method: http.MethodPost,
@@ -281,8 +274,6 @@ func TestApis(t *testing.T) {
 				},
 			},
 		},
-
-		// обновление null-поля в таблице
 		Case{
 			Path:   "/items/3",
 			Method: http.MethodPost,
@@ -308,14 +299,12 @@ func TestApis(t *testing.T) {
 				},
 			},
 		},
-
-		// ошибки
 		Case{
 			Path:   "/items/3",
 			Method: http.MethodPost,
 			Status: http.StatusBadRequest,
 			Body: CR{
-				"id": 4, // primary key нельзя обновлять у существующей записи
+				"id": 4,
 			},
 			Result: CR{
 				"error": "field id have invalid type",
@@ -382,8 +371,6 @@ func TestApis(t *testing.T) {
 				"error": "record not found",
 			},
 		},
-
-		// и немного по другой таблице
 		Case{
 			Path: "/users/1",
 			Result: CR{
@@ -428,19 +415,17 @@ func TestApis(t *testing.T) {
 				},
 			},
 		},
-		// ошибки
 		Case{
 			Path:   "/users/1",
 			Method: http.MethodPost,
 			Status: http.StatusBadRequest,
 			Body: CR{
-				"user_id": 1, // primary key нельзя обновлять у существующей записи
+				"user_id": 1,
 			},
 			Result: CR{
 				"error": "field user_id have invalid type",
 			},
 		},
-		// не забываем про sql-инъекции
 		Case{
 			Path:   "/users/",
 			Method: http.MethodPut,
@@ -471,8 +456,6 @@ func TestApis(t *testing.T) {
 				},
 			},
 		},
-		// тут тоже возможна sql-инъекция
-		// если пришло не число на вход - берём дефолтное значение для лимита-оффсета
 		Case{
 			Path:  "/users",
 			Query: "limit=1'&offset=1\"",
@@ -514,8 +497,6 @@ func runCases(t *testing.T, ts *httptest.Server, db *sql.DB, cases []Case) {
 
 		caseName := fmt.Sprintf("case %d: [%s] %s %s", idx, item.Method, item.Path, item.Query)
 
-		// если у вас случилась это ошибка - значит вы не делаете где-то rows.Close и у вас текут соединения с базой
-		// если такое случилось на первом тесте - значит вы не закрываете коннект где-то при инициализации в NewDBExplorer
 		if db.Stats().OpenConnections != 1 {
 			t.Fatalf("[%s] you have %d open connections, must be 1", caseName, db.Stats().OpenConnections)
 		}
@@ -552,7 +533,6 @@ func runCases(t *testing.T, ts *httptest.Server, db *sql.DB, cases []Case) {
 			continue
 		}
 
-		// fmt.Printf("[%s] body: %s\n", caseName, string(body))
 		if item.Status == 0 {
 			item.Status = http.StatusOK
 		}
@@ -568,10 +548,6 @@ func runCases(t *testing.T, ts *httptest.Server, db *sql.DB, cases []Case) {
 			continue
 		}
 
-		// reflect.DeepEqual не работает если нам приходят разные типы
-		// а там приходят разные типы (string VS interface{}) по сравнению с тем что в ожидаемом результате
-		// этот маленький грязный хак конвертит данные сначала в json, а потом обратно в interface - получаем совместимые результаты
-		// не используйте это в продакшен-коде - надо явно писать что ожидается интерфейс или использовать другой подход с точным форматом ответа
 		data, err := json.Marshal(item.Result)
 		if err != nil {
 			t.Fatalf("[%s] cant marshal result json: %v", caseName, err)
